@@ -75,6 +75,10 @@ export type IconName =
 	| 'House'
 	| 'WifiNoConnection'
 	| 'Copy'
+	| 'PanelRightClose'
+	| 'PanelRightOpen'
+	| 'PanelBottomClose'
+	| 'PanelBottomOpen'
 
 const sizeClassName = {
 	font: 'w-[1em] h-[1em]',

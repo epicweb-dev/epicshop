@@ -35,6 +35,7 @@ import { EpicVideoInfoProvider } from '#app/components/epic-video.tsx'
 import { GeneralErrorBoundary } from '#app/components/error-boundary.tsx'
 import { type InBrowserBrowserRef } from '#app/components/in-browser-browser.tsx'
 import { NavChevrons } from '#app/components/nav-chevrons.tsx'
+import { PreviewPanelToggle } from '#app/components/preview-panel-toggle.tsx'
 import {
 	getPreviewSearchParams,
 	PreviewTabsList,
@@ -48,6 +49,7 @@ import { EditFileOnGitHub } from '#app/routes/launch-editor.tsx'
 import { SetAppToPlayground } from '#app/routes/set-playground.tsx'
 import { fetchDiscordPosts } from '#app/utils/discord.server.ts'
 import { createInlineFileComponent, Mdx } from '#app/utils/mdx.tsx'
+import { cn } from '#app/utils/misc.tsx'
 import {
 	getRootMatchLoaderData,
 	useApps,
@@ -227,6 +229,7 @@ export default function ExtraRoute() {
 	const containerRef = useRef<HTMLDivElement>(null)
 	const leftPaneRef = useRef<HTMLDivElement>(null)
 	const [splitPercent, setSplitPercent] = useState<number>(data.splitPercent)
+	const [previewHidden, setPreviewHidden] = useState(false)
 	const [searchParams] = useSearchParams()
 	const workshopConfig = useWorkshopConfig()
 	const userHasAccessPromise = useMemo(
@@ -337,7 +340,10 @@ export default function ExtraRoute() {
 				className="flex grow flex-col sm:h-full sm:min-h-[800px] md:min-h-[unset] lg:flex-row"
 			>
 				<div
-					className="relative flex min-w-0 flex-none basis-full flex-col sm:col-span-1 sm:row-span-1 sm:h-full lg:basis-(--split-pct)"
+					className={cn(
+						'relative flex min-w-0 flex-none basis-full flex-col sm:col-span-1 sm:row-span-1 sm:h-full',
+						previewHidden ? null : 'lg:basis-(--split-pct)',
+					)}
 					style={{ ['--split-pct' as any]: `${splitPercent}%` }}
 					ref={leftPaneRef}
 				>
@@ -352,20 +358,26 @@ export default function ExtraRoute() {
 									<span>{data.extra.title}</span>
 								</Link>
 							</div>
-							{shouldShowSetPlayground ? (
-								<SetAppToPlayground
-									appName={data.extra.name}
-									isOutdated={data.playground?.isUpToDate === false}
-									hideTextOnNarrow
-									showOnboardingIndicator={showPlaygroundIndicator}
+							<div className="flex items-center gap-x-2">
+								{shouldShowSetPlayground ? (
+									<SetAppToPlayground
+										appName={data.extra.name}
+										isOutdated={data.playground?.isUpToDate === false}
+										hideTextOnNarrow
+										showOnboardingIndicator={showPlaygroundIndicator}
+									/>
+								) : null}
+								<PreviewPanelToggle
+									previewHidden={previewHidden}
+									onToggle={() => setPreviewHidden((hidden) => !hidden)}
 								/>
-							) : null}
+							</div>
 						</div>
 					</h1>
 					<article
 						id={data.articleId}
 						key={data.articleId}
-						className="shadow-on-scrollbox scrollbar-thumb-scrollbar flex h-full w-full max-w-none flex-1 scroll-pt-6 scrollbar-thin flex-col justify-between space-y-6 overflow-y-auto p-2 sm:p-10 sm:pt-8"
+						className="shadow-on-scrollbox scrollbar-thumb-scrollbar scrollbar-thin flex h-full w-full max-w-none flex-1 scroll-pt-6 flex-col justify-between space-y-6 overflow-y-auto p-2 sm:p-10 sm:pt-8"
 					>
 						{data.extra.instructionsCode ? (
 							<EpicVideoInfoProvider
@@ -419,6 +431,7 @@ export default function ExtraRoute() {
 					role="separator"
 					aria-orientation="vertical"
 					title="Drag to resize"
+					hidden={previewHidden}
 					className="bg-border hover:bg-muted hidden w-1 cursor-col-resize lg:block"
 					onMouseDown={(event) =>
 						startSplitDrag({
@@ -440,7 +453,9 @@ export default function ExtraRoute() {
 						})
 					}}
 				/>
+				{/* Hidden rather than unmounted so the running app keeps its state */}
 				<Tabs.Root
+					hidden={previewHidden}
 					className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
 					value={activeTab}
 				>
