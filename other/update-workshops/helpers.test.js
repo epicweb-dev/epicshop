@@ -66,6 +66,14 @@ const setupJob = canonicalDeployWorkflow
 	.split('  tests:\n')[0]
 assert.match(setupJob, /^    timeout-minutes: 30$/m)
 assert.match(setupJob, /^          npm_config_timing: true$/m)
+const addRepoStep = setupJob
+	.split('      - name: ▶️ Add repo\n')[1]
+	.split('      - name: ')[0]
+const addRepoEnv = addRepoStep
+	.split('        env:\n')[1]
+	.split('        run:')[0]
+assert.match(addRepoEnv, /^          NPM_CONFIG_AUDIT: 'false'$/m)
+assert.match(addRepoEnv, /^          NPM_CONFIG_FUND: 'false'$/m)
 
 // Generate app artifacts before checking project references (aha).
 assert.ok(canonicalDeployWorkflow.includes(generateCommand))
