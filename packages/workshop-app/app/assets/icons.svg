@@ -604,6 +604,20 @@
 			<path d="m7 6-2 2 2 2" />
 		</g>
 	</symbol>
+	<symbol id="PanelBottomClose" viewBox="0 0 16 16" fill="none">
+		<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+			<rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+			<path d="M1.5 10.5h13" />
+			<path d="m6 5 2 2 2-2" />
+		</g>
+	</symbol>
+	<symbol id="PanelBottomOpen" viewBox="0 0 16 16" fill="none">
+		<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+			<rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+			<path d="M1.5 10.5h13" />
+			<path d="m6 7 2-2 2 2" />
+		</g>
+	</symbol>
 
 
 </svg>

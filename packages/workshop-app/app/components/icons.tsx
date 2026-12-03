@@ -77,6 +77,8 @@ export type IconName =
 	| 'Copy'
 	| 'PanelRightClose'
 	| 'PanelRightOpen'
+	| 'PanelBottomClose'
+	| 'PanelBottomOpen'
 
 const sizeClassName = {
 	font: 'w-[1em] h-[1em]',

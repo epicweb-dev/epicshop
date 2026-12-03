@@ -20,6 +20,12 @@ export function PreviewPanelToggle({
 				<Icon
 					name={previewHidden ? 'PanelRightOpen' : 'PanelRightClose'}
 					size="lg"
+					className="hidden lg:inline"
+				/>
+				<Icon
+					name={previewHidden ? 'PanelBottomOpen' : 'PanelBottomClose'}
+					size="lg"
+					className="lg:hidden"
 				/>
 			</button>
 		</SimpleTooltip>
