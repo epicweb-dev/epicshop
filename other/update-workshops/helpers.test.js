@@ -61,6 +61,11 @@ const canonicalDeployWorkflow = fs.readFileSync(
 )
 const generateCommand = 'npm run generate --if-present'
 const typecheckCommand = 'npm run typecheck --if-present'
+const setupJob = canonicalDeployWorkflow
+	.split('  setup:\n')[1]
+	.split('  tests:\n')[0]
+assert.match(setupJob, /^    timeout-minutes: 30$/m)
+assert.match(setupJob, /^          npm_config_timing: true$/m)
 
 // Generate app artifacts before checking project references (aha).
 assert.ok(canonicalDeployWorkflow.includes(generateCommand))
