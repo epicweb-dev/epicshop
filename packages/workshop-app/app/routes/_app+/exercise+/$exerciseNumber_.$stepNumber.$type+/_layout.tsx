@@ -32,11 +32,12 @@ import {
 import { GeneralErrorBoundary } from '#app/components/error-boundary.tsx'
 import { type InBrowserBrowserRef } from '#app/components/in-browser-browser.tsx'
 import { NavChevrons } from '#app/components/nav-chevrons.tsx'
+import { PreviewPanelToggle } from '#app/components/preview-panel-toggle.tsx'
 import { useRevalidationWS } from '#app/components/revalidation-ws.tsx'
 import { EditFileOnGitHub } from '#app/routes/launch-editor.tsx'
 import { ProgressToggle } from '#app/routes/progress.tsx'
 import { SetAppToPlayground } from '#app/routes/set-playground.tsx'
-import { getExercisePath } from '#app/utils/misc.tsx'
+import { cn, getExercisePath } from '#app/utils/misc.tsx'
 import { getRootMatchLoaderData, useApps } from '#app/utils/root-loader.ts'
 import { getSeoMetaTags } from '#app/utils/seo.ts'
 import {
@@ -297,6 +298,7 @@ export default function ExercisePartRoute({
 	const containerRef = useRef<HTMLDivElement>(null)
 	const leftPaneRef = useRef<HTMLDivElement>(null)
 	const [splitPercent, setSplitPercent] = useState<number>(data.splitPercent)
+	const [previewHidden, setPreviewHidden] = useState(false)
 
 	const titleBits = pageTitle(data)
 
@@ -322,11 +324,16 @@ export default function ExercisePartRoute({
 				className="flex grow flex-col overflow-y-auto sm:h-full sm:min-h-[800px] md:min-h-[unset] lg:flex-row lg:overflow-y-hidden"
 			>
 				<div
-					className="relative flex min-w-0 flex-none basis-auto flex-col sm:col-span-1 sm:row-span-1 lg:h-full lg:basis-(--split-pct)"
+					className={cn(
+						'relative flex min-w-0 flex-col sm:col-span-1 sm:row-span-1 lg:h-full',
+						previewHidden
+							? 'flex-1'
+							: 'flex-none basis-auto lg:basis-(--split-pct)',
+					)}
 					style={{ ['--split-pct' as any]: `${splitPercent}%` }}
 					ref={leftPaneRef}
 				>
-					<h1 className="scrollbar-thumb-scrollbar @container h-14 max-w-full scrollbar-thin overflow-x-auto overflow-y-hidden border-b pr-5 pl-10 text-sm leading-tight font-medium">
+					<h1 className="scrollbar-thumb-scrollbar scrollbar-thin @container h-14 max-w-full overflow-x-auto overflow-y-hidden border-b pr-5 pl-10 text-sm leading-tight font-medium">
 						<div className="flex h-14 items-center justify-between gap-x-2 py-2 whitespace-nowrap">
 							<div className="flex items-center justify-start gap-x-2 uppercase">
 								<Link
@@ -354,23 +361,29 @@ export default function ExercisePartRoute({
 									<span>)</span>
 								</Link>
 							</div>
-							{data.problem &&
-							(data.playground?.appName !== data.problem.name ||
-								!data.playground?.isUpToDate) ? (
-								<SetAppToPlayground
-									appName={data.problem.name}
-									isOutdated={data.playground?.isUpToDate === false}
-									hideTextOnNarrow
-									showOnboardingIndicator={showPlaygroundIndicator}
-									data-keyboard-action="s+p"
+							<div className="flex items-center gap-x-2">
+								{data.problem &&
+								(data.playground?.appName !== data.problem.name ||
+									!data.playground?.isUpToDate) ? (
+									<SetAppToPlayground
+										appName={data.problem.name}
+										isOutdated={data.playground?.isUpToDate === false}
+										hideTextOnNarrow
+										showOnboardingIndicator={showPlaygroundIndicator}
+										data-keyboard-action="s+p"
+									/>
+								) : null}
+								<PreviewPanelToggle
+									previewHidden={previewHidden}
+									onToggle={() => setPreviewHidden((hidden) => !hidden)}
 								/>
-							) : null}
+							</div>
 						</div>
 					</h1>
 					<article
 						id={data.articleId}
 						key={data.articleId}
-						className="shadow-on-scrollbox scrollbar-thumb-scrollbar flex w-full max-w-none scroll-pt-6 scrollbar-thin flex-col justify-between space-y-6 p-2 sm:p-10 sm:pt-8 lg:h-full lg:flex-1 lg:overflow-y-auto"
+						className="shadow-on-scrollbox scrollbar-thumb-scrollbar scrollbar-thin flex w-full max-w-none scroll-pt-6 flex-col justify-between space-y-6 p-2 sm:p-10 sm:pt-8 lg:h-full lg:flex-1 lg:overflow-y-auto"
 					>
 						{data.exerciseStepApp.instructionsCode ? (
 							<StepMdx inBrowserBrowserRef={inBrowserBrowserRef} />
@@ -454,6 +467,7 @@ export default function ExercisePartRoute({
 					role="separator"
 					aria-orientation="vertical"
 					title="Drag to resize"
+					hidden={previewHidden}
 					className="bg-border hover:bg-accent hidden w-1 cursor-col-resize lg:block"
 					onMouseDown={(event) =>
 						startSplitDrag({
@@ -475,7 +489,11 @@ export default function ExercisePartRoute({
 						})
 					}}
 				/>
-				<div className="flex min-h-[50vh] min-w-0 flex-none lg:min-h-0 lg:flex-1">
+				{/* Hidden rather than unmounted so the running app keeps its state */}
+				<div
+					hidden={previewHidden}
+					className="flex min-h-[50vh] min-w-0 flex-none lg:min-h-0 lg:flex-1"
+				>
 					<Outlet context={{ inBrowserBrowserRef }} />
 				</div>
 			</main>

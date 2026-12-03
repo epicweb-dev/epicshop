@@ -590,6 +590,20 @@
 			d="M3.5 10.5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1"
 		/>
 	</symbol>
+	<symbol id="PanelRightClose" viewBox="0 0 16 16" fill="none">
+		<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+			<rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+			<path d="M10.5 2.5v11" />
+			<path d="m5 6 2 2-2 2" />
+		</g>
+	</symbol>
+	<symbol id="PanelRightOpen" viewBox="0 0 16 16" fill="none">
+		<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
+			<rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+			<path d="M10.5 2.5v11" />
+			<path d="m7 6-2 2 2 2" />
+		</g>
+	</symbol>
 
 
 </svg>
