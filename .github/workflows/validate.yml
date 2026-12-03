@@ -205,7 +205,7 @@ jobs:
     name: 🚀 Release
     needs: [lint, test, typecheck, build, playwright]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write # to be able to publish a GitHub release
       id-token: write # to enable use of OIDC for npm provenance
