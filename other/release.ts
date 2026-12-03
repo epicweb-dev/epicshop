@@ -111,6 +111,24 @@ async function rewriteFileDeps({
 	}
 }
 
+function npmPublish(
+	publishPath: string,
+	{ provenance }: { provenance: boolean },
+) {
+	return spawnSync(
+		'npm',
+		['publish', '--access', 'public', '--ignore-scripts'],
+		{
+			cwd: publishPath,
+			env: {
+				...process.env,
+				NPM_CONFIG_PROVENANCE: provenance ? 'true' : 'false',
+			},
+			stdio: 'inherit',
+		},
+	)
+}
+
 async function publishProjects({
 	projects,
 	graph,
@@ -124,8 +142,43 @@ async function publishProjects({
 	dryRun: boolean
 	verbose: boolean
 }) {
+	// Nx will not publish a subset of a fixed release group, so missing
+	// packages from a partial release are published with npm directly.
+	if (projects) {
+		if (dryRun) {
+			console.log(`Dry run: would publish ${projects.join(', ')}`)
+			return
+		}
+		for (const project of projects) {
+			const projectNode = requireProjectNode(graph, project)
+			const publishPath = path.join(publishDir, projectNode.data.root)
+			const packageJson = await fs.readJson(
+				path.join(publishPath, 'package.json'),
+			)
+			console.log(`Publishing ${packageJson.name}@${packageJson.version}...`)
+			const first = npmPublish(publishPath, { provenance: true })
+			if (first.status === 0) continue
+			if (await npmHasVersion(packageJson.name, packageJson.version)) {
+				console.log(
+					`${packageJson.name}@${packageJson.version} is already on npm; treating as success`,
+				)
+				continue
+			}
+			console.log(`Retrying ${project} without npm provenance...`)
+			const retry = npmPublish(publishPath, { provenance: false })
+			if (retry.status === 0) continue
+			if (await npmHasVersion(packageJson.name, packageJson.version)) {
+				console.log(
+					`${packageJson.name}@${packageJson.version} is now on npm; treating as success`,
+				)
+				continue
+			}
+			process.exit(1)
+		}
+		return
+	}
+
 	const publishProjectsResult = await releasePublish({
-		...(projects ? { projects } : {}),
 		dryRun,
 		verbose,
 	})
