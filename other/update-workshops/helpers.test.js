@@ -74,4 +74,13 @@ assert.doesNotMatch(
 	/run: npm run typecheck(?:\r?\n|$)/,
 )
 
+const testJob = canonicalDeployWorkflow
+	.split('  tests:\n')[1]
+	.split('  deploy:\n')[0]
+assert.match(testJob, /^    runs-on: ubuntu-24\.04$/m)
+assert.match(
+	testJob,
+	/if \[ -f package-lock\.json \]; then\s+npm ci\s+else\s+npm install\s+fi/,
+)
+
 console.log('helpers.test.js: all assertions passed')
