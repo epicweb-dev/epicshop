@@ -82,5 +82,9 @@ assert.match(
 	testJob,
 	/if \[ -f package-lock\.json \]; then\s+npm ci\s+else\s+npm install\s+fi/,
 )
+assert.match(
+	testJob,
+	/node-version: 24\s+- name: 🎭 Install Playwright browser[\s\S]*?node-version: 26\s+- name: ◭ Generate Prisma clients/,
+)
 
 console.log('helpers.test.js: all assertions passed')
