@@ -1,5 +1,7 @@
 import {
+	createRequestHandler,
 	isRouteErrorResponse,
+	type ServerBuild,
 	UNSAFE_ErrorResponseImpl as ErrorResponseImpl,
 } from 'react-router'
 import { expect, test } from 'vitest'
@@ -9,6 +11,125 @@ import {
 	requireFormContentType,
 } from '../app/utils/form-request.ts'
 import { isClientErrorResponse } from '../app/utils/route-errors.ts'
+
+// Runs requests through the real React Router request handler and records
+// what it passes to the server entry handleError hook, so these tests break if
+// a React Router upgrade changes the value handleError receives.
+function createReportingHandler(routes: ServerBuild['routes']) {
+	const reported: Array<unknown> = []
+	const build: ServerBuild = {
+		entry: {
+			module: {
+				default: (_request, responseStatusCode) =>
+					new Response(null, { status: responseStatusCode }),
+				handleError: (error) => {
+					reported.push(error)
+				},
+			},
+		},
+		routes,
+		assets: {
+			entry: { imports: [], module: '' },
+			routes: {},
+			url: '',
+			version: '',
+		},
+		publicPath: '/',
+		assetsBuildDirectory: '',
+		future: {
+			v8_passThroughRequests: false,
+			v8_trailingSlashAwareDataRequests: false,
+			v8_middleware: false,
+		},
+		ssr: true,
+		isSpaMode: false,
+		prerender: [],
+		routeDiscovery: { mode: 'lazy', manifestPath: '/__manifest' },
+	}
+	const handler = createRequestHandler(build, 'production')
+	return {
+		reported,
+		request(path: string, init?: RequestInit) {
+			return handler(new Request(`http://localhost${path}`, init))
+		},
+	}
+}
+
+const rootRoute: ServerBuild['routes'][string] = {
+	id: 'root',
+	path: '',
+	module: { default: () => null },
+}
+
+test('React Router hands handleError its 404 ErrorResponse for an unmatched GET, which counts as a client error', async () => {
+	const { reported, request } = createReportingHandler({ root: rootRoute })
+
+	const response = await request('/not-a-route')
+
+	expect(response.status).toBe(404)
+	expect(reported).toHaveLength(1)
+	const [error] = reported
+	expect(isRouteErrorResponse(error)).toBe(true)
+	expect(error).toMatchObject({
+		status: 404,
+		error: { message: 'No route matches URL "/not-a-route"' },
+	})
+	expect(isClientErrorResponse(error)).toBe(true)
+})
+
+test('a U+2028 in the path misses even a splat route and 404s as a client error (aha: EPICSHOP-JN scanner probe)', async () => {
+	// The splat matcher uses `.`, which does not match line terminators such as
+	// U+2028, so ASP.NET injection probes fall through to React Router's 404.
+	const { reported, request } = createReportingHandler({
+		root: rootRoute,
+		splat: {
+			id: 'splat',
+			parentId: 'root',
+			path: '*',
+			module: { default: () => null, loader: () => null },
+		},
+	})
+
+	const response = await request('/(X(A))/probe:%E2%80%9D,1)%E2%80%A8%23If')
+
+	expect(response.status).toBe(404)
+	expect(reported).toHaveLength(1)
+	expect(isClientErrorResponse(reported[0])).toBe(true)
+})
+
+test('React Router hands handleError its 405 ErrorResponse for a POST to a route with no action, which counts as a client error', async () => {
+	const { reported, request } = createReportingHandler({ root: rootRoute })
+
+	const response = await request('/', { method: 'POST' })
+
+	expect(response.status).toBe(405)
+	expect(reported).toHaveLength(1)
+	const [error] = reported
+	expect(isRouteErrorResponse(error)).toBe(true)
+	expect(error).toMatchObject({ status: 405 })
+	expect(isClientErrorResponse(error)).toBe(true)
+})
+
+test('a loader that throws still reaches handleError as a server error', async () => {
+	const { reported, request } = createReportingHandler({
+		root: {
+			...rootRoute,
+			module: {
+				default: () => null,
+				loader: () => {
+					throw new Error('boom')
+				},
+			},
+		},
+	})
+
+	const response = await request('/')
+
+	expect(response.status).toBe(500)
+	expect(reported).toHaveLength(1)
+	expect(reported[0]).toBeInstanceOf(Error)
+	expect(isClientErrorResponse(reported[0])).toBe(false)
+})
 
 test('treats a 405 route error response as a client error (react-router answers it with a 405, so it is not a server fault)', () => {
 	const error = new ErrorResponseImpl(
